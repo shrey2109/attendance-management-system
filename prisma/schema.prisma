@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      Role     @default(EMPLOYEE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  attendances        Attendance[]
+  attendanceRequests AttendanceRequest[] @relation("Requestor") // Added a relation name
+  approvedRequests   AttendanceRequest[] @relation("ApprovedBy")
+
+  @@map("users")
+}
+
+model Attendance {
+  id          String           @id @default(cuid())
+  userId      String
+  date        DateTime         @db.Date
+  inTime      DateTime?
+  outTime     DateTime?
+  inLocation  Json? // {latitude: number, longitude: number, address: string}
+  outLocation Json? // {latitude: number, longitude: number, address: string}
+  inPhoto     String? // base64 or file path
+  outPhoto    String? // base64 or file path
+  status      AttendanceStatus @default(VALID)
+  totalHours  Float?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  // Relations
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendanceRequests AttendanceRequest[]
+
+  @@unique([userId, date])
+  @@map("attendances")
+}
+
+model AttendanceRequest {
+  id               String        @id @default(cuid())
+  attendanceId     String
+  userId           String
+  requestType      RequestType
+  requestedInTime  DateTime?
+  requestedOutTime DateTime?
+  currentInTime    DateTime?
+  currentOutTime   DateTime?
+  reason           String
+  status           RequestStatus @default(PENDING)
+  approvedById     String?
+  approverComments String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  // Relations
+  attendance Attendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  user       User       @relation("Requestor", fields: [userId], references: [id]) // Named the relation "Requestor"
+  approvedBy User?      @relation("ApprovedBy", fields: [approvedById], references: [id])
+
+  @@map("attendance_requests")
+}
+
+enum Role {
+  EMPLOYEE
+  APPROVER
+  ADMIN
+}
+
+enum AttendanceStatus {
+  VALID
+  INVALID
+  PENDING
+}
+
+enum RequestType {
+  IN_TIME_CORRECTION
+  OUT_TIME_CORRECTION
+  BOTH_TIME_CORRECTION
+  MISSING_OUT_TIME
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
