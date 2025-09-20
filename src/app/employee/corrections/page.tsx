@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Navigation } from '@/components/Navigation';
@@ -11,7 +12,15 @@ import { User, AttendanceRequest, Attendance } from '@/types';
 import { formatDateTime, formatTime } from '@/lib/utils';
 import { apiClient } from '@/lib/apiClient';
 
-export default function CorrectionRequests() {
+export default function CorrectionRequestsWrapper() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <CorrectionRequests />
+    </Suspense>
+  );
+}
+
+function CorrectionRequests() {
   const [user, setUser] = useState<User | null>(null);
   const [requests, setRequests] = useState<AttendanceRequest[]>([]);
   const [isLoading, setIsLoading] = useState(false);
